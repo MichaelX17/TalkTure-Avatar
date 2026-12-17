@@ -2,9 +2,9 @@ name: CI (Linux Tier 1)
 
 on:
   push:
-    branches: [main]
+    branches: [production, main]
   pull_request:
-    branches: [main]
+    branches: [production, main]
 
 jobs:
   linux-x86_64:

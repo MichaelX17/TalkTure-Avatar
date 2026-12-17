@@ -22,7 +22,7 @@ Trigger phrases: `"make the push and create a new release"`, `"push to productio
 4. **Commit, Tag, and Push to Production**:
    - Stage changes and commit: `git commit -m "chore(release): vX.Y.Z"`.
    - Create annotated tag: `git tag -a "vX.Y.Z" -m "TalkTure Avatar - vX.Y.Z"`.
-   - Push branch and tag: `git push origin main && git push origin "vX.Y.Z"`.
+   - Push branch and tag: `git push origin "$(git branch --show-current)" && git push origin "vX.Y.Z"`.
    - Pushing `vX.Y.Z` triggers `.github/workflows/release.yml` to build and publish `"TalkTure Avatar - vX.Y.Z"`.
    - If `gh` is installed and authenticated, update the release notes with the prepared formal notes: `gh release edit "vX.Y.Z" --title "TalkTure Avatar - vX.Y.Z" --notes-file <notes.md>`.
 
