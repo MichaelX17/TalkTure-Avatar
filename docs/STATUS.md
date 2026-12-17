@@ -1,7 +1,7 @@
 # Project Status
 
 ## Current Focus
-Added automated release workflow (`.agents/skills/release/SKILL.md` + `.github/workflows/release.yml` + `.github/workflows/ci.yml` for Linux T1). Next: configure `origin` remote + initial commit/release, or extend `TT-006` with Windows T2 / macOS T3 CI.
+`TT-006` complete (all V1 backlog items done). GitHub Actions CI verified green across Linux x86_64, Windows x64, and macOS Universal (run `49986016037`); releasing `TalkTure Avatar - v0.1.0` with all three platform archives.
 
 ## Blockers
 - None for build/test (`libobs` resolved natively via `/usr/lib/cmake/libobs` from OBS Studio 33.0.1).
@@ -21,12 +21,12 @@ Added automated release workflow (`.agents/skills/release/SKILL.md` + `.github/w
 - `2026-12-17`: Added `release` skill and `.github/workflows/{ci,release}.yml` for formal, emoji-free `"TalkTure Avatar - vX.Y.Z"` GitHub Releases triggered by `v*.*.*` tags.
 
 ## Last Handoff
-Gemini 4 Hydrogen | 2026-12-17T00:57:00-04:00
-Added `.agents/skills/release/{SKILL.md,verify.py}`, `.github/workflows/ci.yml` (Linux T1), and `.github/workflows/release.yml` (`TalkTure Avatar - vX.Y.Z` formal releases).
-Verified all 5 skill verifiers (`backend`, `design`, `structure`, `debug`, `release`).
-Next: add `origin` git remote when ready to push and cut the first release, or add Windows T2 / macOS T3 jobs to CI (`TT-006`).
+Gemini 4 Neon | 2026-12-17T01:48:00-04:00
+Completed `TT-006`: populated `buildspec.json` OBS 31.1.1 / `obs-deps` 2025-07-11 hashes, updated `CMakeLists.txt` (Windows `NOMINMAX`, macOS `.plugin` locale bundling), `CMakePresets.json`, `README.md`, and `.github/workflows/{ci,release}.yml` for Linux, Windows x64, and macOS Universal.
+Verified green across all 3 platforms on GitHub Actions (`49986016037`) and all 5 skill verifiers locally.
+Re-created tag `v0.1.0` to publish `TalkTure Avatar - v0.1.0` with Linux, Windows, and macOS archives.
 
 ## Next 3 Actions
-1. Claim `TT-006`: add GitHub Actions CI (Linux T1, Windows T2, macOS T3) in `.github/workflows/`.
-2. Create initial git commit for V1 once CI workflow is in place.
+1. Confirm `TalkTure Avatar - v0.1.0` Release artifacts on GitHub Releases.
+2. Collect user feedback / V2 backlog items (e.g., animated expressions, bounce/motion effects, hotkeys).
 3. Optional: install `clang-format` locally to run formatting verification.
