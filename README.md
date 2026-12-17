@@ -36,13 +36,31 @@ Native C++17 OBS Studio plugin for audio-reactive, multi-state PNG/GIF avatars.
 | Output Width | `render_width` | `0` | Custom output width in px (`0` = native) |
 | Output Height | `render_height` | `0` | Custom output height in px (`0` = native) |
 
-## Installation (Linux x86_64)
+## Installation
+
+### Linux (x86_64)
 
 1. Download `talkture-vX.Y.Z-linux-x86_64.tar.gz` from the Releases page.
 2. Extract the archive into `~/.config/obs-studio/plugins/talkture/`:
    ```bash
    mkdir -p ~/.config/obs-studio/plugins/talkture
    tar -xzf talkture-vX.Y.Z-linux-x86_64.tar.gz --strip-components=1 -C ~/.config/obs-studio/plugins/talkture
+   ```
+3. Restart OBS Studio and add a **TalkTure Avatar** source to your scene.
+
+### Windows (x64)
+
+1. Download `talkture-vX.Y.Z-windows-x64.zip` from the Releases page.
+2. Extract the archive into your OBS Studio installation directory (typically `C:\Program Files\obs-studio\`) so `obs-plugins\64bit\talkture.dll` and `data\obs-plugins\talkture\locale\en-US.ini` are placed in their respective folders.
+3. Restart OBS Studio and add a **TalkTure Avatar** source to your scene.
+
+### macOS (Apple Silicon & Intel Universal)
+
+1. Download `talkture-vX.Y.Z-macos-universal.tar.gz` from the Releases page.
+2. Extract `talkture.plugin` into `~/Library/Application Support/obs-studio/plugins/`:
+   ```bash
+   mkdir -p ~/Library/Application\ Support/obs-studio/plugins
+   tar -xzf talkture-vX.Y.Z-macos-universal.tar.gz -C ~/Library/Application\ Support/obs-studio/plugins
    ```
 3. Restart OBS Studio and add a **TalkTure Avatar** source to your scene.
 

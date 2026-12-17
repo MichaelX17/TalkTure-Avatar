@@ -24,6 +24,7 @@ option(TALKTURE_ENABLE_ASAN "Enable AddressSanitizer and UndefinedBehaviorSaniti
 function(talkture_apply_compile_options target_name)
     if(MSVC)
         target_compile_options(${target_name} PRIVATE /W4 /permissive-)
+        target_compile_definitions(${target_name} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     else()
         target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic)
         if(TALKTURE_ENABLE_ASAN)
@@ -112,14 +113,27 @@ if(TALKTURE_BUILD_PLUGIN)
                 )
             endif()
         elseif(APPLE)
+            string(JSON TALKTURE_MACOS_BUNDLE_ID GET "${_buildspec_json}" platformConfig macos bundleId)
+            file(GLOB TALKTURE_LOCALE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/locale/*.ini")
+            if(TALKTURE_LOCALE_FILES)
+                target_sources(${PROJECT_NAME} PRIVATE ${TALKTURE_LOCALE_FILES})
+                set_source_files_properties(
+                    ${TALKTURE_LOCALE_FILES}
+                    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/locale"
+                )
+            endif()
             set_target_properties(
                 ${PROJECT_NAME}
                 PROPERTIES
                     BUNDLE TRUE
                     BUNDLE_EXTENSION "plugin"
                     MACOSX_BUNDLE_BUNDLE_NAME "${PROJECT_NAME}"
+                    MACOSX_BUNDLE_GUI_IDENTIFIER "${TALKTURE_MACOS_BUNDLE_ID}"
                     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
                     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+                    XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME YES
+                    BUILD_RPATH "@executable_path/../Frameworks"
+                    INSTALL_RPATH "@executable_path/../Frameworks"
             )
             install(TARGETS ${PROJECT_NAME} LIBRARY DESTINATION "Library/Application Support/obs-studio/plugins")
         endif()

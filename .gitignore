@@ -4,6 +4,7 @@
 /out/
 /release/
 /_deps/
+/.deps/
 CMakeUserPresets.json
 *.so
 *.dll

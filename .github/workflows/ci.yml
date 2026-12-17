@@ -1,4 +1,4 @@
-name: CI (Linux Tier 1)
+name: CI (Linux, Windows, macOS)
 
 on:
   push:
@@ -41,3 +41,170 @@ jobs:
           python3 .agents/skills/structure/verify.py
           python3 .agents/skills/debug/verify.py
           python3 .agents/skills/release/verify.py
+
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read buildspec.json
+        id: spec
+        shell: pwsh
+        run: |
+          $spec = Get-Content buildspec.json -Raw | ConvertFrom-Json
+          "obs_version=$($spec.dependencies.'obs-studio'.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "obs_hash=$($spec.dependencies.'obs-studio'.hashes.'windows-x64')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "obs_url=$($spec.dependencies.'obs-studio'.baseUrl)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "deps_version=$($spec.dependencies.prebuilt.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "deps_hash=$($spec.dependencies.prebuilt.hashes.'windows-x64')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "deps_url=$($spec.dependencies.prebuilt.baseUrl)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Cache OBS SDK (Windows x64)
+        id: obs-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .deps/obs-sdk
+            .deps/obs-deps
+          key: obs-sdk-v1-windows-x64-${{ steps.spec.outputs.obs_version }}-${{ steps.spec.outputs.deps_version }}
+
+      - name: Build libobs SDK (Windows x64)
+        if: steps.obs-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $obsVer = "${{ steps.spec.outputs.obs_version }}"
+          $obsHash = "${{ steps.spec.outputs.obs_hash }}"
+          $obsUrl = "${{ steps.spec.outputs.obs_url }}/$obsVer.zip"
+          $depsVer = "${{ steps.spec.outputs.deps_version }}"
+          $depsHash = "${{ steps.spec.outputs.deps_hash }}"
+          $depsUrl = "${{ steps.spec.outputs.deps_url }}/$depsVer/windows-deps-$depsVer-x64.zip"
+
+          New-Item -ItemType Directory -Force -Path ".deps/obs-deps", ".deps/obs-sdk" | Out-Null
+          $depsDir = (Resolve-Path ".deps/obs-deps").Path
+          $sdkDir = (Resolve-Path ".deps/obs-sdk").Path
+
+          Invoke-WebRequest -Uri $depsUrl -OutFile ".deps/windows-deps.zip"
+          if ((Get-FileHash ".deps/windows-deps.zip" -Algorithm SHA256).Hash.ToLower() -ne $depsHash.ToLower()) {
+            throw "SHA256 mismatch for windows-deps"
+          }
+          Expand-Archive -Path ".deps/windows-deps.zip" -DestinationPath $depsDir -Force
+
+          Invoke-WebRequest -Uri $obsUrl -OutFile ".deps/obs-studio.zip"
+          if ((Get-FileHash ".deps/obs-studio.zip" -Algorithm SHA256).Hash.ToLower() -ne $obsHash.ToLower()) {
+            throw "SHA256 mismatch for obs-studio"
+          }
+          Expand-Archive -Path ".deps/obs-studio.zip" -DestinationPath ".deps" -Force
+
+          cmake -S ".deps/obs-studio-$obsVer" -B ".deps/obs-build" `
+            -G "Visual Studio 17 2022" -A x64 `
+            -DOBS_CMAKE_VERSION=3.0.0 `
+            -DOBS_VERSION_OVERRIDE="$obsVer" `
+            -DENABLE_PLUGINS=OFF `
+            -DENABLE_FRONTEND=OFF `
+            -DENABLE_UI=OFF `
+            -DENABLE_SCRIPTING=OFF `
+            -DCMAKE_PREFIX_PATH="$depsDir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --build ".deps/obs-build" --target obs-frontend-api --config RelWithDebInfo --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --install ".deps/obs-build" --component Development --config RelWithDebInfo --prefix "$sdkDir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Configure, build, and test (Windows x64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkDir = (Resolve-Path ".deps/obs-sdk").Path
+          $depsDir = (Resolve-Path ".deps/obs-deps").Path
+          cmake --preset windows-x64 "-DCMAKE_PREFIX_PATH=$sdkDir;$depsDir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset windows-x64 --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --preset windows-x64 --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  macos-universal:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read buildspec.json
+        id: spec
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          with open("buildspec.json", encoding="utf-8") as f:
+              spec = json.load(f)
+          obs = spec["dependencies"]["obs-studio"]
+          deps = spec["dependencies"]["prebuilt"]
+          print(f"obs_version={obs['version']}")
+          print(f"obs_hash={obs['hashes']['macos']}")
+          print(f"obs_url={obs['baseUrl']}")
+          print(f"deps_version={deps['version']}")
+          print(f"deps_hash={deps['hashes']['macos']}")
+          print(f"deps_url={deps['baseUrl']}")
+          PY
+
+      - name: Cache OBS SDK (macOS Universal)
+        id: obs-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .deps/obs-sdk
+            .deps/obs-deps
+          key: obs-sdk-v1-macos-universal-${{ steps.spec.outputs.obs_version }}-${{ steps.spec.outputs.deps_version }}
+
+      - name: Build libobs SDK (macOS Universal)
+        if: steps.obs-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          OBS_VER="${{ steps.spec.outputs.obs_version }}"
+          OBS_HASH="${{ steps.spec.outputs.obs_hash }}"
+          OBS_URL="${{ steps.spec.outputs.obs_url }}/${OBS_VER}.tar.gz"
+          DEPS_VER="${{ steps.spec.outputs.deps_version }}"
+          DEPS_HASH="${{ steps.spec.outputs.deps_hash }}"
+          DEPS_URL="${{ steps.spec.outputs.deps_url }}/${DEPS_VER}/macos-deps-${DEPS_VER}-universal.tar.xz"
+
+          mkdir -p .deps/obs-deps .deps/obs-sdk
+          DEPS_DIR="$(cd .deps/obs-deps && pwd)"
+          SDK_DIR="$(cd .deps/obs-sdk && pwd)"
+
+          curl -fsSL -o .deps/macos-deps.tar.xz "${DEPS_URL}"
+          echo "${DEPS_HASH}  .deps/macos-deps.tar.xz" | shasum -a 256 -c -
+          tar -xf .deps/macos-deps.tar.xz -C "${DEPS_DIR}"
+
+          curl -fsSL -o .deps/obs-studio.tar.gz "${OBS_URL}"
+          echo "${OBS_HASH}  .deps/obs-studio.tar.gz" | shasum -a 256 -c -
+          tar -xf .deps/obs-studio.tar.gz -C .deps
+
+          xattr -r -d com.apple.quarantine .deps || true
+
+          cmake -S ".deps/obs-studio-${OBS_VER}" -B ".deps/obs-build" \
+            -G Xcode \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
+            -DOBS_CMAKE_VERSION=3.0.0 \
+            -DOBS_VERSION_OVERRIDE="${OBS_VER}" \
+            -DENABLE_PLUGINS=OFF \
+            -DENABLE_FRONTEND=OFF \
+            -DENABLE_UI=OFF \
+            -DENABLE_SCRIPTING=OFF \
+            -DCMAKE_PREFIX_PATH="${DEPS_DIR}"
+
+          cmake --build ".deps/obs-build" --target obs-frontend-api --config RelWithDebInfo --parallel
+          cmake --install ".deps/obs-build" --component Development --config RelWithDebInfo --prefix "${SDK_DIR}"
+
+      - name: Configure, build, and test (macOS Universal)
+        run: |
+          set -euo pipefail
+          SDK_DIR="$(cd .deps/obs-sdk && pwd)"
+          DEPS_DIR="$(cd .deps/obs-deps && pwd)"
+          cmake --preset macos \
+            -DCMAKE_PREFIX_PATH="${SDK_DIR};${DEPS_DIR}" \
+            -DCMAKE_FRAMEWORK_PATH="${SDK_DIR}/Frameworks;${DEPS_DIR}/Frameworks"
+          cmake --build --preset macos --parallel
+          ctest --preset macos --output-on-failure
+          test -f build/macos/RelWithDebInfo/talkture.plugin/Contents/Resources/locale/en-US.ini

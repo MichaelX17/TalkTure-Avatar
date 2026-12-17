@@ -4,7 +4,7 @@
 
 | id | title | assignee | status | notes |
 | :--- | :--- | :--- | :--- | :--- |
-| TT-006 | Add GitHub Actions CI (Linux T1, Windows T2, macOS T3) | - | todo | Target: `.github/workflows/` |
+| TT-006 | Add GitHub Actions CI (Linux T1, Windows T2, macOS T3) | gemini:c73f | in_progress | Target: `.github/workflows/{ci,release}.yml`, `CMakeLists.txt`, `CMakePresets.json`, `buildspec.json`, `README.md` |
 
 ## Completed
 
