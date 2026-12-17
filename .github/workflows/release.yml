@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libobs-dev python3
+
+      - name: Build and test
+        run: |
+          cmake --preset linux-x86_64
+          cmake --build --preset linux-x86_64 --parallel
+          ctest --preset linux-x86_64 --output-on-failure
+
+      - name: Package Linux plugin archive
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PKG_DIR="talkture-${TAG}-linux-x86_64"
+          mkdir -p "${PKG_DIR}/bin/64bit" "${PKG_DIR}/data/locale"
+          cp build/linux-x86_64/talkture.so "${PKG_DIR}/bin/64bit/talkture.so"
+          cp data/locale/en-US.ini "${PKG_DIR}/data/locale/en-US.ini"
+          tar -czf "${PKG_DIR}.tar.gz" "${PKG_DIR}"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talkture-linux-x86_64
+          path: talkture-${{ github.ref_name }}-linux-x86_64.tar.gz
+
+  publish-release:
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate formal release notes
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          PREV_TAG="$(git tag -l 'v*.*.*' --sort=-v:refname | grep -Fxv "${TAG}" | head -n 1 || true)"
+          {
+            echo "## Release ${TAG}"
+            echo ""
+            echo "### Changes"
+            if [ -n "${PREV_TAG}" ]; then
+              git log "${PREV_TAG}..${TAG}" --no-merges --pretty=format:"- %s (%h)"
+            else
+              git log "${TAG}" --no-merges --pretty=format:"- %s (%h)"
+            fi
+            echo ""
+            echo ""
+            echo "### Artifacts"
+            echo "- \`talkture-${TAG}-linux-x86_64.tar.gz\`: Linux x86_64 OBS Studio plugin binary and localization."
+          } > release-notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "TalkTure Avatar - ${{ github.ref_name }}"
+          body_path: release-notes.md
+          files: artifacts/*
+          draft: false
+          prerelease: false

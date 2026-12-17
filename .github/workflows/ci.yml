@@ -1,0 +1,43 @@
+name: CI (Linux Tier 1)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo add-apt-repository -y ppa:obsproject/obs-studio
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libobs-dev python3
+
+      - name: Configure and build (Release)
+        run: |
+          cmake --preset linux-x86_64
+          cmake --build --preset linux-x86_64 --parallel
+
+      - name: Run unit tests (Release)
+        run: ctest --preset linux-x86_64 --output-on-failure
+
+      - name: Configure and build (ASan + UBSan)
+        run: |
+          cmake --preset linux-asan
+          cmake --build --preset linux-asan --parallel
+
+      - name: Run unit tests (ASan + UBSan)
+        run: ctest --preset linux-asan --output-on-failure
+
+      - name: Run skill verifiers
+        run: |
+          python3 .agents/skills/backend/verify.py
+          python3 .agents/skills/design/verify.py
+          python3 .agents/skills/structure/verify.py
+          python3 .agents/skills/debug/verify.py
+          python3 .agents/skills/release/verify.py

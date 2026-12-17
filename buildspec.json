@@ -1,0 +1,38 @@
+{
+  "dependencies": {
+    "obs-studio": {
+      "version": "31.0.0",
+      "baseUrl": "https://github.com/obsproject/obs-studio/archive/refs/tags",
+      "label": "OBS sources",
+      "hashes": {
+        "macos": "",
+        "windows-x64": ""
+      }
+    },
+    "prebuilt": {
+      "version": "2024-09-12",
+      "baseUrl": "https://github.com/obsproject/obs-deps/releases/download",
+      "label": "Pre-Built obs-deps",
+      "hashes": {
+        "macos": "",
+        "windows-x64": ""
+      }
+    }
+  },
+  "platformConfig": {
+    "macos": {
+      "bundleId": "com.talkture.obs-plugin"
+    }
+  },
+  "name": "talkture",
+  "displayName": "TalkTure Avatar",
+  "version": "0.1.0",
+  "author": "TalkTure Contributors",
+  "website": "https://github.com/talkture/talkture",
+  "email": "",
+  "uuids": {
+    "macosPackage": "00000000-0000-0000-0000-000000000001",
+    "macosInstaller": "00000000-0000-0000-0000-000000000002",
+    "windowsApp": "00000000-0000-0000-0000-000000000003"
+  }
+}
